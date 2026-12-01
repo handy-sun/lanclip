@@ -110,6 +110,16 @@ export default {
         },
     },
     methods: {
+        /**
+         * The thumbnail shown for a selected image is a blob: URL; it has to be
+         * revoked or the picked file stays in memory for the tab's lifetime.
+         */
+        releaseImagePreview() {
+            if (this.imagePreview) {
+                URL.revokeObjectURL(this.imagePreview);
+                this.imagePreview = '';
+            }
+        },
         focus() {
             this.$refs.selectFile.click();
         },
@@ -124,8 +134,8 @@ export default {
             } else {
                 this.$root.send.files.splice(0);
                 this.$root.send.files.push(...files);
+                this.releaseImagePreview();
                 if (this.isUploadingImage) {
-                    URL.revokeObjectURL(this.imagePreview);
                     this.imagePreview = URL.createObjectURL(files[0]);
                 }
             }
@@ -165,6 +175,7 @@ export default {
                 }));
                 this.$toast('发送成功');
                 this.$root.send.files.splice(0);
+                this.releaseImagePreview();
             } catch (error) {
                 if (error.response && error.response.data.msg) {
                     this.$toast(`发送失败：${error.response.data.msg}`);
@@ -179,11 +190,14 @@ export default {
     mounted() {
         document.onpaste = e => {
             if (!(e && e.clipboardData)) return;
-            console.log(e.clipboardData);
             const items = Array.from(e.clipboardData.items);
             if (!(items.length && items.every(e => e.kind === 'file'))) return;
             this.handleSelectFiles(items.map(e => e.getAsFile()));
         };
+    },
+    beforeDestroy() {
+        document.onpaste = null;
+        this.releaseImagePreview();
     },
 }
 </script>

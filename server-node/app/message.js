@@ -5,11 +5,16 @@ export default {
     queue: [],
     /**
      * @param {*} item
+     * @returns {Array} items pushed out of the queue to respect `server.history`
      */
     enqueue(item) {
         this.queue.push(item);
         this.counter++;
-        while (this.queue.length > config.server.history) this.queue.shift();
+        const evicted = [];
+        while (this.queue.length > config.server.history) {
+            evicted.push(this.queue.shift());
+        }
+        return evicted;
     },
     /**
      * @return {*}

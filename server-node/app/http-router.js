@@ -38,6 +38,25 @@ const saveHistory = () => {
     return saveHistoryPromise;
 };
 
+/**
+ * Messages pushed out of the bounded queue can no longer be replayed, so tell the
+ * connected clients to drop them instead of leaving every tab with its own stale
+ * copy of the history.
+ * @param {koaWebsocket.App<Koa.DefaultState, Koa.DefaultContext>} app
+ * @param {Array} evicted
+ */
+const broadcastRevoked = (app, evicted) => evicted.forEach(item => wsBoardcast(
+    app.ws,
+    JSON.stringify({
+        event: 'revoke',
+        data: {
+            id: item.data.id,
+            room: item.data.room,
+        },
+    }),
+    item.data.room,
+));
+
 /** @type {import('koa').Middleware} */
 const authMiddleware = async (ctx, next) => {
     if (!authService.isRequestAuthenticated(ctx)) {
@@ -140,10 +159,11 @@ router.post(
                 content: body,
             },
         };
-        messageQueue.enqueue(message);
+        const evicted = messageQueue.enqueue(message);
         /** @type {koaWebsocket.App<Koa.DefaultState, Koa.DefaultContext>} */
         const app = ctx.app;
         wsBoardcast(app.ws, JSON.stringify(message), ctx.query.room || '');
+        broadcastRevoked(app, evicted);
         writeJSON(ctx, 200, {
             url: `${ctx.request.protocol}://${ctx.request.host}${config.server.prefix}/content/${message.data.id}${ctx.query.room ? `?room=${encodeURIComponent(ctx.query.room)}` : ''}`,
         });
@@ -239,11 +259,12 @@ router.post(
                 } catch {}
             }
             message.data.id = messageQueue.counter;
-            messageQueue.enqueue(message);
+            const evicted = messageQueue.enqueue(message);
 
             /** @type {koaWebsocket.App<Koa.DefaultState, Koa.DefaultContext>} */
             const app = ctx.app;
             wsBoardcast(app.ws, JSON.stringify(message), ctx.query.room || '');
+            broadcastRevoked(app, evicted);
             writeJSON(ctx, 200, {
                 url: `${ctx.request.protocol}://${ctx.request.host}${config.server.prefix}/content/${message.data.id}${ctx.query.room ? `?room=${encodeURIComponent(ctx.query.room)}` : ''}`,
             });
@@ -320,11 +341,12 @@ router.post('/upload/finish/:uuid([0-9a-f]{32})', authMiddleware, async ctx => {
             } catch {}
         }
         message.data.id = messageQueue.counter;
-        messageQueue.enqueue(message);
+        const evicted = messageQueue.enqueue(message);
 
         /** @type {koaWebsocket.App<Koa.DefaultState, Koa.DefaultContext>} */
         const app = ctx.app;
         wsBoardcast(app.ws, JSON.stringify(message), ctx.query.room || '');
+        broadcastRevoked(app, evicted);
         writeJSON(ctx, 200, {
             url: `${ctx.request.protocol}://${ctx.request.host}${config.server.prefix}/content/${message.data.id}${ctx.query.room ? `?room=${encodeURIComponent(ctx.query.room)}` : ''}`,
         });

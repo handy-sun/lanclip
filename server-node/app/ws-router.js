@@ -77,6 +77,7 @@ router.get('/push', async (/** @type {koaWebsocket.MiddlewareContext<Koa.Default
         event: 'config',
         data: {
             version: process.env.VERSION,
+            history: config.server.history,
             text: config.text,
             file: config.file,
         },

@@ -156,6 +156,17 @@ export default {
         },
     },
     methods: {
+        /**
+         * A preview built from a downloaded file is held by a blob: URL that stays
+         * alive until it is revoked, keeping the whole file (up to file.limit) in
+         * memory. Media previews use a plain URL and must not be revoked.
+         */
+        releasePreview() {
+            if (this.srcPreview && this.srcPreview.startsWith('blob:')) {
+                URL.revokeObjectURL(this.srcPreview);
+            }
+            this.srcPreview = null;
+        },
         previewFile() {
             if (this.expand) {
                 this.expand = false;
@@ -174,7 +185,14 @@ export default {
                     responseType: 'arraybuffer',
                     onDownloadProgress: e => {this.loadedPreview = e.loaded},
                 }).then(response => {
-                    this.srcPreview = URL.createObjectURL(new Blob([response.data]));
+                    const src = URL.createObjectURL(new Blob([response.data]));
+                    // The card may have been deleted while the download was in flight.
+                    if (this._isDestroyed) {
+                        URL.revokeObjectURL(src);
+                        return;
+                    }
+                    this.releasePreview();
+                    this.srcPreview = src;
                 }).catch(error => {
                     if (error.response && error.response.data.msg) {
                         this.$toast(`文件获取失败：${error.response.data.msg}`);
@@ -216,6 +234,9 @@ export default {
                 }
             });
         },
+    },
+    beforeDestroy() {
+        this.releasePreview();
     },
 }
 </script>

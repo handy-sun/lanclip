@@ -17,9 +17,10 @@ There is also a legacy PHP/Swoole backend in `server/`. README marks the Swoole 
 ## Repository Layout
 
 - `client/`: Vue 2 SPA.
-  - `src/main.js`: root Vue instance, shared state, axios auth interceptor, filters.
+  - `src/main.js`: root Vue instance, shared state, axios auth interceptor, filters. Applies the dark theme only when the resolved value changes, because Vuetify 2's `theme.dark` setter regenerates the whole theme stylesheet on every assignment.
   - `src/App.vue`: shell, navigation drawer, auth dialog, room dialog, clear-all action, theme color persistence.
-  - `src/websocket.js`: WebSocket connection lifecycle, auth handling, room switching, received/device event handlers.
+  - `src/websocket.js`: WebSocket connection lifecycle, auth handling, room switching, received/device event handlers, reconnect backoff. Bounds `received` to the `history` value the server reports in its `config` event; keep that bound in place, it is what stops a long-lived tab from accumulating the whole session.
+  - `src/received.js`: pure helpers for the `received` bound (`resolveReceivedLimit`, `trimReceived`), unit-tested from `client/test/received.test.cjs`.
   - `src/views/Home.vue`: main clipboard view; desktop send panels and mobile fullscreen send dialog.
   - `src/components/SendText.vue`: text send form, posts `text/plain` to `/text`.
   - `src/components/SendFile.vue`: file picker, drag/drop, paste screenshots, chunked upload flow.
@@ -33,7 +34,7 @@ There is also a legacy PHP/Swoole backend in `server/`. README marks the Swoole 
   - `app/http-router.js`: `/server`, `/text`, `/upload`, chunked upload, `/file`, `/content`, revoke APIs, history persistence.
   - `app/ws-router.js`: `/push` WebSocket endpoint, auth, device tracking, config/history replay.
   - `app/uploaded-file.js`: temp storage, file metadata, chunk append, expiry cleanup.
-  - `app/message.js`: in-memory bounded message queue.
+  - `app/message.js`: in-memory bounded message queue. `enqueue()` returns the items it evicted so the router can broadcast `revoke` for them.
   - `app/util.js`: JSON response helper, WebSocket broadcast, MurmurHash, thumbnails via `sharp`.
 - `server/`: archived PHP/Swoole implementation and PHAR support.
 - `.github/workflows/ci.yml`: builds Windows and Ubuntu caxa executables and frontend static artifacts on pushes to `master`.
