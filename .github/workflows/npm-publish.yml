@@ -76,8 +76,13 @@ jobs:
         working-directory: server-node
         run: npm pack --dry-run
 
+      # Trusted publishing (OIDC): npm authenticates with the workflow's id-token
+      # against the trusted publisher configured for this package on npmjs.com, so
+      # no long-lived token (and no 2FA bypass) is involved. npm CLI 11.5.1+ is
+      # required and the runner image ships older, hence the upgrade.
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@latest
+
       - name: Publish package
         working-directory: server-node
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public

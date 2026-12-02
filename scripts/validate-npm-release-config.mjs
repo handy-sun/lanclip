@@ -60,5 +60,7 @@ assert.match(workflow, /id-token:\s+write/, 'npm publish workflow must request O
 assert.match(workflow, /registry-url:\s+'https:\/\/registry\.npmjs\.org'/, 'npm publish workflow must target npm registry');
 assert.match(workflow, /npm run build/, 'npm publish workflow must build frontend static assets');
 assert.match(workflow, /working-directory:\s+server-node[\s\S]*npm publish/, 'npm publish workflow must publish from server-node');
+assert.match(workflow, /npm install -g npm@latest/, 'npm publish workflow must upgrade npm for trusted publishing (>= 11.5.1)');
+assert.doesNotMatch(workflow, /NODE_AUTH_TOKEN|secrets\.NPM_TOKEN/, 'npm publish workflow must use trusted publishing instead of a token, which cannot bypass 2FA');
 
 console.log('npm release configuration checks passed.');
