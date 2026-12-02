@@ -38,6 +38,7 @@ There is also a legacy PHP/Swoole backend in `server/`. README marks the Swoole 
   - `app/util.js`: JSON response helper, WebSocket broadcast, MurmurHash, thumbnails via `sharp`.
 - `server/`: archived PHP/Swoole implementation and PHAR support.
 - `.github/workflows/ci.yml`: builds Windows and Ubuntu caxa executables and frontend static artifacts on pushes to `master`.
+- `.github/workflows/verify-registry-tokens.yml`: dispatch-only check that `NPM_TOKEN` and `DOCKERHUB_TOKEN` still authenticate (`npm whoami` + `docker login`), without publishing a package or pushing an image. Run it after rotating either token.
 - `Dockerfile`: builds frontend in one Node 22 Alpine stage, copies static files into `server-node/static`, then runs `node main.js`.
 - `flake.nix`: Nix package and development shell. The default package builds the Node backend with frontend static assets embedded.
 - `build-phar.php`: legacy PHAR packager for the PHP/Swoole backend.
