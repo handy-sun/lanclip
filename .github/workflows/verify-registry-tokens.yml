@@ -1,0 +1,57 @@
+name: Verify registry tokens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check NPM_TOKEN
+        id: npm
+        continue-on-error: true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          : "${NODE_AUTH_TOKEN:?NPM_TOKEN secret is empty}"
+          echo "npm registry user: $(npm whoami)"
+
+      - name: Check DOCKERHUB_TOKEN
+        id: docker
+        continue-on-error: true
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          : "${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME secret is empty}"
+          : "${DOCKERHUB_TOKEN:?DOCKERHUB_TOKEN secret is empty}"
+          docker login --username "$DOCKERHUB_USERNAME" --password-stdin <<< "$DOCKERHUB_TOKEN"
+          docker logout
+
+      - name: Report
+        if: always()
+        env:
+          NPM_OUTCOME: ${{ steps.npm.outcome }}
+          DOCKER_OUTCOME: ${{ steps.docker.outcome }}
+        run: |
+          {
+            echo "### Registry token check"
+            echo ""
+            echo "| Secret | Result |"
+            echo "| --- | --- |"
+            echo "| NPM_TOKEN | $NPM_OUTCOME |"
+            echo "| DOCKERHUB_TOKEN | $DOCKER_OUTCOME |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$NPM_OUTCOME" != "success" || "$DOCKER_OUTCOME" != "success" ]]; then
+            echo "::error::At least one registry token is not usable, see the steps above."
+            exit 1
+          fi
