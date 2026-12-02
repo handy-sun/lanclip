@@ -44,12 +44,12 @@
 
           client = pkgs.buildNpmPackage {
             pname = "lanclip-client";
-            version = "0.2.0";
+            version = "0.2.1";
 
             src = cleanNodeSource ./client;
             inherit nodejs;
 
-            npmDepsHash = "sha256-eGkcjI9jf6AwZEg+C2WHHTmojmzGq/sgjCOwKHvBoQE=";
+            npmDepsHash = "sha256-5L9FzmZAHQXn3YbESM9aOr5dasuA7ZBYIjd761XS4QA=";
 
             nativeBuildInputs = [
               pkgs.brotli
@@ -80,12 +80,12 @@
 
           server = pkgs.buildNpmPackage {
             pname = "lanclip";
-            version = "0.2.0";
+            version = "0.2.1";
 
             src = cleanNodeSource ./server-node;
             inherit nodejs;
 
-            npmDepsHash = "sha256-Ga34OjVs572wFb0o4Pigy3OfPha4V9Jara6/PJzeyB0=";
+            npmDepsHash = "sha256-38N/Ez4PEKbbQ4PSnRWmKRmtmHaWk20n4oQGlTFIf0o=";
             dontNpmBuild = true;
 
             nativeBuildInputs = [
